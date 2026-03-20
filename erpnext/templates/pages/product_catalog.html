@@ -1,0 +1,660 @@
+{% extends "templates/web.html" %}
+
+{% block title %}
+  {{ _("Product Catalog") }}
+{% endblock %}
+
+{% block head_include %}
+  <link rel="stylesheet" href="/assets/frappe/css/fonts/fontawesome/font-awesome.min.css">
+  <style>
+    :root {
+      --color-primary: #6366f1; /* indigo-500 */
+      --color-primary-hover: #4f46e5; /* indigo-600 */
+      --color-bg: #f9fafb; /* gray-50 */
+      --color-surface: #ffffff; /* white */
+      --color-border: #e5e7eb; /* gray-200 */
+      --color-text: #111827; /* gray-900 */
+      --color-muted: #6b7280; /* gray-500 */
+      --color-error: #ef4444; /* red-500 */
+      --color-success: #22c55e; /* green-500 */
+      --radius: 8px;
+      --radius-lg: 12px;
+      font-family: 'Inter', -apple-system, sans-serif; /* Assume Inter font is available or use a fallback */
+    }
+
+    /* General Layout */
+    body {
+      background-color: var(--color-bg);
+      color: var(--color-text);
+      font-family: var(--font-family);
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* Grid Layout for Catalog */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    /* Sidebar for Filters */
+    .sidebar {
+      background-color: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      margin-bottom: 24px; /* For mobile spacing */
+    }
+
+    .sidebar h4 {
+      margin-bottom: 16px;
+      font-size: 1.1rem;
+      color: var(--color-text);
+    }
+
+    .filter-group {
+      margin-bottom: 20px;
+    }
+
+    .filter-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--color-text);
+    }
+
+    .filter-group select,
+    .filter-group input[type="text"] {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: 0.9rem;
+      transition: border-color 0.2s ease-in-out;
+    }
+
+    .filter-group input[type="text"]:focus,
+    .filter-group select:focus {
+      outline: none;
+      border-color: var(--color-primary);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.3); /* Focus ring */
+    }
+
+    .filter-group .checkbox {
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .filter-group .checkbox input[type="checkbox"] {
+      margin-right: 8px;
+      accent-color: var(--color-primary);
+    }
+
+    .filter-group .checkbox label {
+      margin-bottom: 0;
+      font-weight: normal;
+    }
+
+    /* Product Card */
+    .product-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      text-align: center;
+      transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between; /* Pushes content to ends */
+    }
+
+    .product-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+
+    .product-image-container {
+      height: 200px; /* Fixed height for images */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      overflow: hidden; /* To ensure image fits */
+    }
+
+    .product-image-container img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain; /* Ensures image is scaled correctly */
+    }
+
+    .product-card h5 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+      color: var(--color-text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .product-card .price {
+      font-weight: 600;
+      color: var(--color-primary);
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+    }
+
+    .product-card .description {
+      font-size: 0.85rem;
+      color: var(--color-muted);
+      margin-bottom: 16px;
+      flex-grow: 1; /* Allows description to take up available space */
+      overflow: hidden; /* Hide overflow text */
+      text-overflow: ellipsis;
+      display: -webkit-box; /* For multi-line ellipsis */
+      -webkit-line-clamp: 3; /* Number of lines */
+      -webkit-box-orient: vertical;
+    }
+
+    .product-card .actions {
+      margin-top: auto; /* Pushes actions to the bottom */
+    }
+
+    .product-card .btn {
+      background-color: var(--color-primary);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.2s ease-in-out;
+      display: inline-block;
+      margin: 0 4px;
+    }
+
+    .product-card .btn:hover {
+      background-color: var(--color-primary-hover);
+    }
+
+    .product-card .btn:disabled {
+      background-color: var(--color-muted);
+      cursor: not-allowed;
+    }
+
+    /* Placeholder for AR/360 View */
+    .ar-preview-placeholder {
+      font-size: 0.8rem;
+      color: var(--color-muted);
+      font-style: italic;
+      margin-top: 8px;
+    }
+
+    /* Loading State */
+    .skeleton-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      animation: pulse 2s infinite;
+    }
+
+    .skeleton-card .skeleton-image {
+      height: 200px;
+      background-color: #e5e7eb; /* gray-200 */
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+    }
+
+    .skeleton-card .skeleton-line {
+      height: 1em;
+      background-color: #e5e7eb; /* gray-200 */
+      border-radius: var(--radius);
+      margin-bottom: 8px;
+    }
+
+    .skeleton-card .skeleton-line.short {
+      height: 0.8em;
+      width: 60%;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--color-muted);
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      color: var(--color-primary);
+    }
+
+    /* Error State */
+    .error-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--color-error);
+    }
+
+    .error-state i {
+      font-size: 3rem;
+      margin-bottom: 20px;
+      color: var(--color-error);
+    }
+
+    .error-state button {
+      background-color: var(--color-error);
+      color: white;
+      border: none;
+      border-radius: var(--radius);
+      padding: 10px 20px;
+      cursor: pointer;
+      transition: background-color 0.2s ease-in-out;
+    }
+
+    .error-state button:hover {
+      background-color: #dc2626; /* red-600 */
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 768px) {
+      .catalog-layout {
+        display: flex;
+        flex-direction: column;
+      }
+      .sidebar {
+        margin-bottom: 20px;
+      }
+      .catalog-grid {
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      }
+    }
+
+    @media (max-width: 375px) {
+      .product-card {
+        padding: 15px;
+      }
+      .product-image-container {
+        height: 150px;
+      }
+    }
+  </style>
+{% endblock %}
+
+{% block header %}
+  <h3 class="m-0">{{ _("Explore Our Products") }}</h3>
+{% endblock %}
+
+{% block page_content %}
+  <div class="container">
+    <div class="catalog-layout row">
+      <!-- Sidebar for Filters -->
+      <div class="col-lg-3 col-md-4 sidebar">
+        <h4>{{ _("Filters") }}</h4>
+        <div id="product-filters">
+          <!-- Filters will be dynamically loaded here -->
+        </div>
+        <button id="apply-filters-btn" class="btn mt-3" disabled>{{ _("Apply Filters") }}</button>
+      </div>
+
+      <!-- Product Grid -->
+      <div class="col-lg-9 col-md-8">
+        <div class="row mb-3 align-items-center">
+          <div class="col-sm-6">
+            <input type="text" id="search-input" placeholder="{{ _('Search products...') }}" class="input-focus-ring">
+          </div>
+          <div class="col-sm-6 text-right">
+            <label for="sort-by" class="mr-2">{{ _("Sort by:") }}</label>
+            <select id="sort-by" class="input-focus-ring">
+              <option value="name_asc">{{ _("Name (A-Z)") }}</option>
+              <option value="name_desc">{{ _("Name (Z-A)") }}</option>
+              <option value="price_asc">{{ _("Price (Low to High)") }}</option>
+              <option value="price_desc">{{ _("Price (High to Low)") }}</option>
+            </select>
+          </div>
+        </div>
+        <div id="product-grid" class="catalog-grid">
+          <!-- Product cards will be loaded here -->
+          <!-- Skeleton loaders for initial load -->
+          <div class="skeleton-card">
+            <div class="skeleton-image"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-image"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-image"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-image"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+            <div class="skeleton-line"></div>
+          </div>
+        </div>
+        <!-- Empty State -->
+        <div id="empty-state" class="empty-state d-none">
+          <i class="fa fa-box-open"></i>
+          <p>{{ _("No products found matching your criteria.") }}</p>
+        </div>
+        <!-- Error State -->
+        <div id="error-state" class="error-state d-none">
+          <i class="fa fa-exclamation-triangle"></i>
+          <p>{{ _("Failed to load products. Please try again.") }}</p>
+          <button id="retry-load-btn">{{ _("Retry") }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const productGrid = document.getElementById('product-grid');
+      const searchInput = document.getElementById('search-input');
+      const sortBySelect = document.getElementById('sort-by');
+      const filtersContainer = document.getElementById('product-filters');
+      const applyFiltersBtn = document.getElementById('apply-filters-btn');
+      const emptyState = document.getElementById('empty-state');
+      const errorState = document.getElementById('error-state');
+      const retryLoadBtn = document.getElementById('retry-load-btn');
+
+      let allProducts = [];
+      let displayedProducts = [];
+      let activeFilters = {};
+
+      // --- Helper Functions ---
+      const renderProductCard = (product) => {
+        return `
+          <div class="product-card">
+            <div class="product-image-container">
+              ${product.image ? `<img src="${product.image}" alt="${product.item_name}">` : `<div class="no-image-catalog-item">${product.item_code ? product.item_code.substring(0, 3) : 'No Image'}</div>`}
+            </div>
+            <div>
+              <h5 data-toggle="tooltip" title="${product.item_name}">${product.item_name}</h5>
+              <div class="description">${product.description || ''}</div>
+              <div class="price">${product.formatted_price || 'N/A'}</div>
+            </div>
+            <div class="actions">
+              <button class="btn" onclick="addToCart('${product.name}')">{{ _("Add to Cart") }}</button>
+              <a href="/products/${product.name}" class="btn btn-secondary">{{ _("View Details") }}</a>
+              ${product.has_360_view ? `<button class="btn" onclick="view360('${product.name}')">{{ _("360 View") }}</button>` : ''}
+            </div>
+          </div>
+        `;
+      };
+
+      const renderSkeletonCard = () => `
+        <div class="skeleton-card">
+          <div class="skeleton-image"></div>
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+          <div class="skeleton-line"></div>
+        </div>
+      `;
+
+      const showLoadingState = () => {
+        productGrid.innerHTML = '';
+        for (let i = 0; i < 8; i++) { // Show 8 skeleton cards
+          productGrid.insertAdjacentHTML('beforeend', renderSkeletonCard());
+        }
+        emptyState.classList.add('d-none');
+        errorState.classList.add('d-none');
+        productGrid.classList.remove('d-none');
+      };
+
+      const showEmptyState = () => {
+        productGrid.innerHTML = '';
+        productGrid.classList.add('d-none');
+        errorState.classList.add('d-none');
+        emptyState.classList.remove('d-none');
+      };
+
+      const showErrorState = () => {
+        productGrid.innerHTML = '';
+        productGrid.classList.add('d-none');
+        emptyState.classList.add('d-none');
+        errorState.classList.remove('d-none');
+      };
+
+      const renderProducts = (products) => {
+        productGrid.innerHTML = '';
+        if (products.length === 0) {
+          showEmptyState();
+          return;
+        }
+        products.forEach(product => {
+          productGrid.insertAdjacentHTML('beforeend', renderProductCard(product));
+        });
+        emptyState.classList.add('d-none');
+        errorState.classList.add('d-none');
+        productGrid.classList.remove('d-none');
+      };
+
+      const fetchProducts = async () => {
+        showLoadingState();
+        errorState.classList.add('d-none');
+        try {
+          // In a real ERPNext setup, this would be a server-side call
+          // For this example, we'll use a placeholder API endpoint or fetch data directly if available
+          // This placeholder API should return a list of products with item_code, item_name, description, image, price, and potentially filterable fields like 'brand', 'item_group', etc.
+          const response = await fetch('/api/method/erpnext.ecommerce.api.get_products'); // Replace with actual API endpoint
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          const data = await response.json();
+          allProducts = data.message.products || []; // Assuming API returns { message: { products: [...] } }
+          allProducts.forEach(p => {
+            p.formatted_price = formatCurrency(p.standard_rate, p.currency || 'USD'); // Assuming standard_rate and currency fields exist
+            p.image = p.image ? p.image : '/assets/erpnext/img/no_image.png'; // Fallback image
+            p.has_360_view = p.custom_360_view_url ? true : false; // Example for 360 view
+          });
+          applyFilters(); // Initial render with filters
+        } catch (error) {
+          console.error("Error fetching products:", error);
+          showErrorState();
+        }
+      };
+
+      const fetchFilters = async () => {
+        try {
+          const response = await fetch('/api/method/erpnext.ecommerce.api.get_catalog_filters'); // Placeholder for filter data
+          if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+          }
+          const data = await response.json();
+          renderFilters(data.message.filters || []);
+        } catch (error) {
+          console.error("Error fetching filters:", error);
+          // Optionally show an error for filters
+        }
+      };
+
+      const renderFilters = (filters) => {
+        filtersContainer.innerHTML = '';
+        filters.forEach(filter => {
+          let filterHtml = `
+            <div class="filter-group">
+              <label for="filter-${filter.fieldname}">${filter.label || filter.fieldname}:</label>
+          `;
+
+          if (filter.type === 'Dropdown') {
+            filterHtml += `<select id="filter-${filter.fieldname}" data-filter-field="${filter.fieldname}">`;
+            // Add a default option to clear filter
+            filterHtml += `<option value="">{{ _("All") }}</option>`;
+            // Assuming filter.options is an array of {value: 'key', label: 'Value'}
+            if (filter.options && Array.isArray(filter.options)) {
+              filter.options.forEach(option => {
+                filterHtml += `<option value="${option.value}">${option.label}</option>`;
+              });
+            }
+            filterHtml += `</select>`;
+          } else if (filter.type === 'Checkbox') {
+            // Checkbox filters might represent boolean fields or specific values
+            // For simplicity, assuming it's a single checkbox for now
+            filterHtml += `
+              <div class="checkbox">
+                <input type="checkbox" id="filter-${filter.fieldname}" data-filter-field="${filter.fieldname}">
+                <label for="filter-${filter.fieldname}">${filter.label || filter.fieldname}</label>
+              </div>
+            `;
+          } else if (filter.type === 'Range') {
+            filterHtml += `
+              <div>
+                <input type="number" id="filter-${filter.fieldname}-min" data-filter-field="${filter.fieldname}-min" placeholder="{{ _('Min') }}">
+                <span> - </span>
+                <input type="number" id="filter-${filter.fieldname}-max" data-filter-field="${filter.fieldname}-max" placeholder="{{ _('Max') }}">
+              </div>
+            `;
+          } else {
+            // Default to text input for unknown types
+            filterHtml += `<input type="text" id="filter-${filter.fieldname}" data-filter-field="${filter.fieldname}" placeholder="{{ _('Enter value') }}">`;
+          }
+
+          filterHtml += `</div>`;
+          filtersContainer.innerHTML += filterHtml;
+        });
+
+        // Add event listeners to filters for enabling the Apply button
+        filtersContainer.querySelectorAll('select, input').forEach(el => {
+          el.addEventListener('change', () => {
+            applyFiltersBtn.disabled = false;
+            // For instant filtering, remove this and call applyFilters() directly
+            // For "Apply" button, keep as is
+          });
+        });
+      };
+
+      // Event listener for Apply Filters button
+      applyFiltersBtn.addEventListener('click', () => {
+        applyFilters();
+        applyFiltersBtn.disabled = true; // Disable after applying
+      });
+
+      // Event listener for search input (debounced for performance)
+      let searchTimeout;
+      searchInput.addEventListener('input', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+          applyFilters(); // Apply filters on search input change
+        }, 300);
+      });
+
+      sortBySelect.addEventListener('change', () => {
+        applyFilters(); // Apply filters on sort change
+      });
+
+      const applyFilters = () => {
+        const searchTerm = searchInput.value.toLowerCase();
+        const sortBy = sortBySelect.value;
+
+        // Collect active filters from the UI
+        activeFilters = {};
+        filtersContainer.querySelectorAll('[data-filter-field]').forEach(el => {
+          const fieldName = el.dataset.filterField;
+          if (el.type === 'select-one') {
+            if (el.value) activeFilters[fieldName] = el.value;
+          } else if (el.type === 'checkbox') {
+            if (el.checked) activeFilters[fieldName] = true; // Or el.value if applicable
+          } else if (el.type === 'number') {
+            const baseField = fieldName.replace('-min', '').replace('-max', '');
+            if (!activeFilters[baseField]) activeFilters[baseField] = {};
+            if (fieldName.endsWith('-min')) activeFilters[baseField].min = parseFloat(el.value);
+            if (fieldName.endsWith('-max')) activeFilters[baseField].max = parseFloat(el.value);
+          } else { // Text input
+            if (el.value) activeFilters[fieldName] = el.value.toLowerCase();
+          }
+        });
+
+        // Filter products
+        let filtered = allProducts.filter(product => {
+          // Search term filtering
+          if (searchTerm && !product.item_name.toLowerCase().includes(searchTerm) && !product.item_code.toLowerCase().includes(searchTerm)) {
+            return false;
+          }
+
+          // Apply active filters
+          for (const field in activeFilters) {
+            const filterValue = activeFilters[field];
+            if (!filterValue) continue; // Skip empty filters
+
+            if (typeof filterValue === 'object' && filterValue !== null) { // Range filter
+              if (filterValue.min !== undefined && product[field] < filterValue.min) return false;
+              if (filterValue.max !== undefined && product[field] > filterValue.max) return false;
+            } else if (typeof filterValue === 'boolean') { // Checkbox filter
+              if (product[field] !== filterValue) return false; // Exact match for boolean
+            } else { // Dropdown or Text filter
+              if (product[field] && String(product[field]).toLowerCase().indexOf(String(filterValue).toLowerCase()) === -1) {
+                return false;
+              }
+            }
+          }
+          return true;
+        });
+
+        // Sort products
+        filtered.sort((a, b) => {
+          if (sortBy === 'name_asc') return a.item_name.localeCompare(b.item_name);
+          if (sortBy === 'name_desc') return b.item_name.localeCompare(a.item_name);
+          if (sortBy === 'price_asc') return (a.standard_rate || 0) - (b.standard_rate || 0);
+          if (sortBy === 'price_desc') return (b.standard_rate || 0) - (a.standard_rate || 0);
+          return 0;
+        });
+
+        displayedProducts = filtered;
+        renderProducts(displayedProducts);
+      };
+
+      // Placeholder functions for actions
+      window.addToCart = (productId) => {
+        console.log(`Adding product ${productId} to cart.`);
+        // Implement actual add to cart logic (e.g., via AJAX call to server)
+        alert(`Product ${productId} added to cart!`);
+      };
+
+      window.view360 = (productId) => {
+        console.log(`Viewing 360 view for product ${productId}.`);
+        // Implement 360 view logic (e.g., open modal with viewer)
+        alert(`Showing 360 view for product ${productId}.`);
+      };
+
+      // Basic currency formatting helper
+      const formatCurrency = (amount, currency) => {
+        if (amount === null || amount === undefined) return 'N/A';
+        return new Intl.NumberFormat('en-US', { // Use user's locale if possible
+          style: 'currency',
+          currency: currency,
+        }).format(amount);
+      };
+
+      // Initial load
+      fetchFilters();
+      fetchProducts();
+    });
+  </script>
+{% endblock %}
