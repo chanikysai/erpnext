@@ -1,0 +1,53 @@
+{
+ "creation": "2026-03-20 10:00:00.000000",
+ "modified": "2026-03-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Setup",
+ "name": "Onboarding Workflow Action",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "label",
+ "fields": [
+  {
+   "fieldname": "action_type",
+   "fieldtype": "Select",
+   "label": "Action Type",
+   "options": "Send Email
+Create Task
+Provide Training Access",
+   "reqd": 1
+  },
+  {
+   "fieldname": "action_value",
+   "fieldtype": "Data",
+   "label": "Action Value",
+   "description": "e.g., Email Template Name, Task Description, Training URL",
+   "reqd": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Action Label"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Action Description"
+  }
+ ]
+}

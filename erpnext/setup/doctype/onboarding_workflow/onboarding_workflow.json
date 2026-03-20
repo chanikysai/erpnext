@@ -1,0 +1,127 @@
+{
+ "actions": [
+  {
+   "action_type": "Send Email",
+   "action_value": "welcome_email.html",
+   "description": "Send a welcome email to the new customer",
+   "label": "Send Welcome Email",
+   "idx": 1
+  },
+  {
+   "action_type": "Create Task",
+   "action_value": "Schedule Kickoff Call",
+   "description": "Schedule a kickoff call with the customer",
+   "label": "Schedule Kickoff Call",
+   "idx": 2
+  },
+  {
+   "action_type": "Provide Training Access",
+   "action_value": "https://example.com/training",
+   "description": "Provide access to training materials",
+   "label": "Grant Training Access",
+   "idx": 3
+  }
+ ],
+ "creation": "2026-03-20 10:00:00.000000",
+ "description": "Standard onboarding process for new customers.",
+ "enabled": 1,
+ "is_standard": 1,
+ "label": "Standard Customer Onboarding",
+ "modified": "2026-03-20 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Setup",
+ "name": "Standard Customer Onboarding",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "title_field": "label",
+ "track_changes": 1,
+ "track_seen": 1,
+ "icon": "fa fa-users",
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Workflow Name",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": 1
+  },
+  {
+   "fieldname": "linked_to_doctype",
+   "fieldtype": "Select",
+   "label": "Trigger Doctype",
+   "options": "Customer
+Sales Order",
+   "reqd": 1,
+   "default": "Customer"
+  },
+  {
+   "fieldname": "trigger_onboarding_on",
+   "fieldtype": "Select",
+   "label": "Trigger On",
+   "options": "Creation
+Closure",
+   "reqd": 1,
+   "default": "Creation"
+  },
+  {
+   "fieldname": "actions",
+   "fieldtype": "Table",
+   "label": "Workflow Actions",
+   "options": "Onboarding Workflow Action",
+   "reqd": 1
+  }
+ ],
+ "action_fields": [
+  {
+   "fieldname": "action_type",
+   "fieldtype": "Select",
+   "label": "Action Type",
+   "options": "Send Email
+Create Task
+Provide Training Access",
+   "reqd": 1
+  },
+  {
+   "fieldname": "action_value",
+   "fieldtype": "Data",
+   "label": "Action Value",
+   "description": "e.g., Email Template Name, Task Description, Training URL",
+   "reqd": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Action Label"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Action Description"
+  }
+ ]
+}
