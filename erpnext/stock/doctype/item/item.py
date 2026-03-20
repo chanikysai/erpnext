@@ -33,6 +33,9 @@ from erpnext.controllers.item_variant import (
 from erpnext.stock.doctype.item_default.item_default import ItemDefault
 from erpnext.stock.utils import get_valuation_method
 
+# Import for the new feature
+from erpnext.stock.ai.inventory_predictor import InventoryPredictor
+
 
 class DuplicateReorderRows(frappe.ValidationError):
 	pass
@@ -157,6 +160,10 @@ class Item(Document):
 		self.set_onload("asset_naming_series", get_asset_naming_series())
 		self.set_onload("current_valuation_method", get_valuation_method(self.name))
 		self.set_onload("asset_exists", self.has_submitted_assets())
+		# Load predicted stock out date and reorder alerts
+		self.set_onload("predicted_stock_out_date", self._get_predicted_stock_out_date())
+		self.set_onload("reorder_alerts", self._get_reorder_alerts())
+
 
 	def autoname(self):
 		if frappe.db.get_default("item_naming_by") == "Naming Series":
@@ -238,6 +245,7 @@ class Item(Document):
 	def on_update(self):
 		self.update_variants()
 		self.update_item_price()
+		self._run_inventory_prediction() # Trigger inventory prediction on item update
 
 	def validate_description(self):
 		"""Clean HTML description if set"""
@@ -500,7 +508,8 @@ class Item(Document):
 
 		if len(self.barcodes) > 0:
 			for item_barcode in self.barcodes:
-				options = frappe.get_meta("Item Barcode").get_options("barcode_type").split("\n")
+				options = frappe.get_meta("Item Barcode").get_options("barcode_type").split("
+")
 				if item_barcode.barcode:
 					duplicate = frappe.db.sql(
 						"""select parent from `tabItem Barcode` where barcode = %s and parent != %s""",
@@ -675,7 +684,8 @@ class Item(Document):
 
 		if new_properties != [cstr(self.get(field)) for field in field_list]:
 			msg = _("To merge, following properties must be same for both items")
-			msg += ": \n" + ", ".join([_(self.meta.get_label(fld)) for fld in field_list])
+			msg += ": 
+" + ", ".join([_(self.meta.get_label(fld)) for fld in field_list])
 			frappe.throw(msg, title=_("Cannot Merge"), exc=DataValidationError)
 
 	def validate_duplicate_product_bundles_before_merge(self, old_name, new_name):
@@ -1098,6 +1108,66 @@ class Item(Document):
 					title=_("Enable Auto Re-Order"),
 					indicator="orange",
 				)
+
+	def _get_predicted_stock_out_date(self):
+		"""
+		Helper method to calculate and return predicted stock out date.
+		This will be used for displaying on the item form.
+		"""
+		if not self.is_stock_item or not self.reorder_levels:
+			return None
+
+		try:
+			predictor = InventoryPredictor(self.name)
+			return predictor.predict_stock_out_date()
+		except Exception:
+			# Log error but don't block form loading
+			frappe.log_error(
+				frappe.get_traceback(),
+				f"Error calculating predicted stock out date for Item: {self.name}",
+			)
+			return None
+
+	def _get_reorder_alerts(self):
+		"""
+		Helper method to fetch reorder alerts for display.
+		"""
+		if not self.is_stock_item or not self.reorder_levels:
+			return None
+
+		try:
+			predictor = InventoryPredictor(self.name)
+			alerts = predictor.get_reorder_level_alerts()
+			# Return only if there are alerts to display
+			return alerts if alerts else None
+		except Exception:
+			frappe.log_error(
+				frappe.get_traceback(),
+				f"Error fetching reorder alerts for Item: {self.name}",
+			)
+			return None
+
+	def _run_inventory_prediction(self):
+		"""
+		Triggers the inventory prediction logic.
+		This might be called on update or periodically via a background job.
+		For now, we trigger it on update.
+		"""
+		if not self.is_stock_item or not self.reorder_levels:
+			return
+
+		# Optionally, enqueue this to run in the background to avoid blocking UI
+		# frappe.enqueue("erpnext.stock.ai.inventory_predictor.generate_inventory_alerts", item_code=self.name)
+		# For simplicity in this example, we'll just call it directly.
+		try:
+			predictor = InventoryPredictor(self.name)
+			alerts = predictor.get_reorder_level_alerts()
+			# In a real scenario, you might store these alerts or trigger notifications
+			# For now, we just log if alerts are generated
+			if alerts:
+				frappe.logger("inventory_predictor").info(f"Alerts generated for {self.name}: {alerts}")
+		except Exception as e:
+			frappe.log_error(frappe.get_traceback(), f"Error running inventory prediction for {self.name}")
 
 
 def convert_erpnext_to_barcodenumber(erpnext_number, barcode):
