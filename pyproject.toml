@@ -24,6 +24,10 @@ dependencies = [
 
     # MT940 parser for bank statements
     "mt-940>=4.26.0",
+
+    # AI/ML dependencies
+    "pandas~=2.0.0",
+    "scikit-learn~=1.3.0",
 ]
 
 [build-system]

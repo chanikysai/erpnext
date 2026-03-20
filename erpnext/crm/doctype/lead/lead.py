@@ -122,9 +122,17 @@ class Lead(SellingController, CRMNote):
 
 	def after_insert(self):
 		self.link_to_contact()
+		# Calculate and update lead score
+		if hasattr(self, 'name'): # Ensure self.name is available
+			from erpnext.ai.lead_scoring import calculate_and_update_lead_score
+			calculate_and_update_lead_score(self.name)
 
 	def on_update(self):
 		self.update_prospect()
+		# Calculate and update lead score
+		if hasattr(self, 'name'): # Ensure self.name is available
+			from erpnext.ai.lead_scoring import calculate_and_update_lead_score
+			calculate_and_update_lead_score(self.name)
 
 	def on_trash(self):
 		frappe.db.set_value("Issue", {"lead": self.name}, "lead", None)
